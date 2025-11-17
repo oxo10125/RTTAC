@@ -1,0 +1,45 @@
+/* src/styles/Navigation.css */
+
+.bottom-nav {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  /* Dynamically calculate height to include safe area */
+  height: calc(60px + env(safe-area-inset-bottom));
+  background-color: #f8f8f8; /* Light background */
+  border-top: 1px solid #eee;
+  box-shadow: 0 -2px 5px rgba(0,0,0,0.1);
+  z-index: 1000; /* Ensure it's on top */
+  /* Removed padding-bottom here, as height calc should be sufficient for visual space */
+}
+
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: #777; /* Default text color */
+  font-size: 12px;
+  padding: 5px 0;
+  transition: color 0.3s ease;
+}
+
+.nav-item.active {
+  color: #007bff; /* Active item color */
+  font-weight: bold;
+}
+
+.nav-item:hover {
+  color: #0056b3; /* Hover color */
+}
+
+/* Optional: Add icons later */
+.nav-item svg {
+  margin-bottom: 3px;
+}

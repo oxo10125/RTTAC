@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">碰撞預警系統</string>
+    <string name="title_activity_main">碰撞預警系統</string>
+    <string name="package_name">com.RTTAD.collisionwarning</string>
+    <string name="custom_url_scheme">com.RTTAD.collisionwarning</string>
+</resources>

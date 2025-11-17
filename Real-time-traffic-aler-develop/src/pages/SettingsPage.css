@@ -1,0 +1,98 @@
+/* src/pages/SettingsPage.css */
+/* Add custom styles for the SettingsPage here */
+
+.settings-page {
+  padding-bottom: 80px; /* Ensure content above bottom nav */
+}
+
+.settings-section {
+  background: white;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e1e8ed;
+  margin-bottom: 20px;
+}
+
+.settings-section h3 {
+  margin-top: 0;
+  margin-bottom: 15px;
+  color: #2f3640;
+  font-size: 1.1rem;
+}
+
+.settings-section p {
+  font-size: 0.9rem;
+  color: #57606f;
+  margin-bottom: 15px;
+}
+
+.setting-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.setting-item:last-of-type {
+  border-bottom: none;
+}
+
+.setting-item label {
+  flex-grow: 1;
+  font-size: 1rem;
+  color: #2f3640;
+}
+
+.setting-item input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+}
+
+.setting-item input[type="time"] {
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 1rem;
+  /* width is removed to be more flexible */
+  text-align: center;
+}
+
+.time-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.time-display {
+  font-weight: bold;
+  font-size: 1rem;
+  color: #2f3640;
+  min-width: 50px; /* Ensure space for HH:MM */
+}
+
+.sleep-time-inputs {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #eee;
+}
+
+.save-button {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin-top: 20px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.save-button:hover {
+  background-color: #0056b3;
+}

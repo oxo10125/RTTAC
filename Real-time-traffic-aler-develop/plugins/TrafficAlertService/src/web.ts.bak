@@ -1,0 +1,10 @@
+import { WebPlugin } from '@capacitor/core';
+
+import type { TrafficAlertServicePlugin } from './definitions';
+
+export class TrafficAlertServiceWeb extends WebPlugin implements TrafficAlertServicePlugin {
+  async echo(options: { value: string }): Promise<{ value: string }> {
+    console.log('ECHO', options);
+    return options;
+  }
+}

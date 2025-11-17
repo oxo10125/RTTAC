@@ -1,0 +1,23 @@
+/* src/pages/MapPage.css */
+.map-page-container {
+  height: calc(100vh - 120px); /* Adjust based on header/footer height */
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.map-page-container h2 {
+  margin-bottom: 10px;
+  color: #333;
+}
+
+.leaflet-container {
+  flex-grow: 1; /* Allow map to take available height */
+  width: 100%;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
