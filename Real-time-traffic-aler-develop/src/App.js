@@ -7,6 +7,8 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { TrafficAlertService } from 'traffic-alert-service'; // Import our custom plugin
 import { useWebSocket } from './hooks/useWebSocket';
 import { useAudio } from './hooks/useAudio';
+import app from './firebase'; // Import the initialized Firebase app
+import { getFirestore, doc, onSnapshot } from "firebase/firestore"; // Import Firestore functions
 
 // Page Components
 import HomePage from './pages/HomePage';
@@ -22,7 +24,7 @@ import './styles/Navigation.css'; // New styles for navigation
 function App() {
   const {
     isConnected,
-    alertData,
+    alertData, // This is now legacy from WebSocket
     stats,
     logs,
     serverUrl,
@@ -41,12 +43,45 @@ function App() {
   } = useAudio();
 
   const [locationPermission, setLocationPermission] = useState(null);
-  // const lastAlertTimestamp = useRef(0); // Removed: Alert cooldown handled by native service
   const [isVibrationEnabled, setIsVibrationEnabled] = useState(true); // New state for vibration
+  const [firestoreAlert, setFirestoreAlert] = useState(null); // New state for Firestore alerts
 
   const toggleVibration = () => {
     setIsVibrationEnabled(prev => !prev);
   };
+
+  // --- NEW: Firestore real-time listener ---
+  useEffect(() => {
+    const db = getFirestore(app);
+    const intersectionId = "gaocui_173"; // Hardcoded for web testing
+    const alertDocRef = doc(db, 'dynamic_intersection_alerts', intersectionId);
+
+    console.log(`Subscribing to Firestore document: dynamic_intersection_alerts/${intersectionId}`);
+
+    const unsubscribe = onSnapshot(alertDocRef, (docSnap) => {
+      if (docSnap.exists()) {
+        const dynamicAlert = docSnap.data();
+        console.log("Received Firestore update:", dynamicAlert);
+        if (dynamicAlert.risk_level === "HIGH" || dynamicAlert.risk_level === "DANGER") {
+          // Trigger the alert!
+          setFirestoreAlert(dynamicAlert);
+        } else {
+          setFirestoreAlert(null); // Risk cleared
+        }
+      } else {
+        console.log("Target document does not exist.");
+        setFirestoreAlert(null);
+      }
+    }, (error) => {
+      console.error("Error listening to Firestore:", error);
+    });
+
+    // Cleanup subscription on component unmount
+    return () => {
+      console.log("Unsubscribing from Firestore.");
+      unsubscribe();
+    };
+  }, []); // Empty dependency array means this runs once on mount
 
   // 請求權限 (地理位置 & 通知)
   useEffect(() => {
@@ -129,12 +164,12 @@ function App() {
   }, [isVibrationEnabled, isMuted, locationPermission]);
 
 
-  // 當接收到警報時播放聲音 (原有的 WebSocket 警報)
+  // 當接收到警報時播放聲音 (UPDATED to use Firestore alert)
   useEffect(() => {
-    if (alertData && !isMuted) {
-      playAlert(alertData.level);
+    if (firestoreAlert && !isMuted) {
+      playAlert(firestoreAlert.risk_level);
     }
-  }, [alertData, isMuted, playAlert]);
+  }, [firestoreAlert, isMuted, playAlert]);
 
   return (
     <BrowserRouter>
@@ -144,7 +179,7 @@ function App() {
             <Route path="/" element={
               <HomePage
                 isConnected={isConnected}
-                alertData={alertData}
+                alertData={firestoreAlert} // UPDATED to use Firestore alert
                 stats={stats}
                 serverUrl={serverUrl}
                 setServerUrl={setServerUrl}
