@@ -18,4 +18,8 @@ const firebaseConfig = {
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);ㄇ
+<<<<<<< HEAD
+const analytics = getAnalytics(app);
+=======
+const analytics = getAnalytics(app);
+>>>>>>> a14906d92319955c345739b2f53a1e1369ead382
