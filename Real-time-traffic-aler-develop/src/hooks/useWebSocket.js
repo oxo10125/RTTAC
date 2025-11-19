@@ -71,6 +71,7 @@ export const useWebSocket = () => {
   }, [addLog]);
   // 連接 WebSocket
   const connect = useCallback(() => {
+    /* NOTE: Disabled to use Firestore instead of WebSocket
     if (ws.current?.readyState === WebSocket.OPEN) {
       return;
     }
@@ -110,6 +111,7 @@ export const useWebSocket = () => {
       addLog('❌ 連接失敗: ' + error.message, 'critical');
       setIsConnected(false);
     }
+    */
   }, [serverUrl, addLog, handleAlert]);
 
   // 斷開 WebSocket

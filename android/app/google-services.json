@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "42790771222",
+    "project_id": "hsinchu-policy-hackthon",
+    "storage_bucket": "hsinchu-policy-hackthon.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:42790771222:android:3f69b952bd7159c6163337",
+        "android_client_info": {
+          "package_name": "com.RTTAD.collisionwarning"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDomqpRhyidP0q3kAMnTSs9ei8-8rPcyL8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
