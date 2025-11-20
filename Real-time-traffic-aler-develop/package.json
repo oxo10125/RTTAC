@@ -35,7 +35,6 @@
     "react-leaflet": "^4.2.1",
     "react-router-dom": "^7.9.6",
     "react-scripts": "5.0.1",
-    "traffic-alert-service": "file:plugins/TrafficAlertService",
     "web-vitals": "^2.1.4",
     "ws": "^8.14.2"
   },

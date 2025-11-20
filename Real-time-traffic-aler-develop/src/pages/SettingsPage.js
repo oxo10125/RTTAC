@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Preferences } from '@capacitor/preferences';
-import { TrafficAlertService } from 'traffic-alert-service';
+// import { TrafficAlertService } from 'traffic-alert-service'; // Removed: Plugin uninstalled
 import LogPanel from '../components/LogPanel';
 import './SettingsPage.css';
 
@@ -31,15 +31,9 @@ function SettingsPage({ logs }) {
       await Preferences.set({ key: 'sleepStart', value: sleepStart });
       await Preferences.set({ key: 'sleepEnd', value: sleepEnd });
 
-      // Call native plugin to update the alarms
-      await TrafficAlertService.setSleepSchedule({
-        enabled: isSleepEnabled,
-        startHour: parseInt(sleepStart.split(':')[0], 10),
-        startMinute: parseInt(sleepStart.split(':')[1], 10),
-        endHour: parseInt(sleepEnd.split(':')[0], 10),
-        endMinute: parseInt(sleepEnd.split(':')[1], 10),
-      });
-
+      // TrafficAlertService.setSleepSchedule functionality removed as plugin is uninstalled
+      // If sleep schedule functionality is needed, it must be reimplemented without the native plugin.
+      
       alert('設定已儲存！');
     } catch (error) {
       console.error('Failed to save settings:', error);
@@ -52,7 +46,7 @@ function SettingsPage({ logs }) {
       <h2>設定</h2>
 
       <div className="settings-section">
-        <h3>睡眠排程</h3>
+        <h3>睡眠排程 (功能已停用)</h3>
         <div className="setting-item">
           <label htmlFor="sleep-toggle">啟用睡眠排程</label>
           <input
@@ -60,6 +54,7 @@ function SettingsPage({ logs }) {
             id="sleep-toggle"
             checked={isSleepEnabled}
             onChange={(e) => setIsSleepEnabled(e.target.checked)}
+            disabled // Temporarily disable as native service is gone
           />
         </div>
 
@@ -73,6 +68,7 @@ function SettingsPage({ logs }) {
                   id="sleep-start"
                   value={sleepStart}
                   onChange={(e) => setSleepStart(e.target.value)}
+                  disabled // Temporarily disable as native service is gone
                 />
                 <span className="time-display">{sleepStart}</span>
               </div>
@@ -85,13 +81,14 @@ function SettingsPage({ logs }) {
                   id="sleep-end"
                   value={sleepEnd}
                   onChange={(e) => setSleepEnd(e.target.value)}
+                  disabled // Temporarily disable as native service is gone
                 />
                 <span className="time-display">{sleepEnd}</span>
               </div>
             </div>
           </div>
         )}
-        <button onClick={handleSave} className="save-button">儲存設定</button>
+        <button onClick={handleSave} className="save-button" disabled>儲存設定 (已停用)</button>
       </div>
       
       <h3>系統日誌</h3>

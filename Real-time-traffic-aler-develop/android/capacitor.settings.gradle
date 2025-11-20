@@ -13,6 +13,3 @@ project(':capacitor-local-notifications').projectDir = new File('../node_modules
 
 include ':capacitor-preferences'
 project(':capacitor-preferences').projectDir = new File('../node_modules/@capacitor/preferences/android')
-
-include ':traffic-alert-service'
-project(':traffic-alert-service').projectDir = new File('../plugins/TrafficAlertService/android')

@@ -41,11 +41,10 @@ const ControlPanel = ({
         
         <button 
           className="btn btn-secondary"
-          onClick={onTestAlert}
-          disabled={!isConnected}
+          disabled={true}
         >
           <i className="fas fa-volume-up"></i>
-          測試警報
+          測試警報 (已停用)
         </button>
         
         <button 
