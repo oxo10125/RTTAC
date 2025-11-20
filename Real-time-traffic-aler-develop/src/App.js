@@ -3,36 +3,40 @@ import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom';
 import { Geolocation } from '@capacitor/geolocation';
 import { Haptics } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
-// import { highRiskLocations } from './data/locations'; // Removed: Locations fetched by native service
-import { TrafficAlertService } from 'traffic-alert-service'; // Import our custom plugin
-import { useWebSocket } from './hooks/useWebSocket';
+import { highRiskLocations } from './data/locations'; // Re-enabled for dynamic intersection finding
 import { useAudio } from './hooks/useAudio';
-import app from './firebase'; // Import the initialized Firebase app
-import { getFirestore, doc, onSnapshot } from "firebase/firestore"; // Import Firestore functions
+import { db } from './firebase'; // Import the initialized Firestore DB
+import { doc, onSnapshot } from "firebase/firestore";
 
 // Page Components
 import HomePage from './pages/HomePage';
 import MapPage from './pages/MapPage';
 import SettingsPage from './pages/SettingsPage';
 
-import './App.css'; // Main App styles
-import './styles/Navigation.css'; // New styles for navigation
+import './App.css';
+import './styles/Navigation.css';
 
-// Removed: getDistanceInMeters and alert logic moved to native service
+// Haversine formula to calculate distance between two lat/lon points in meters
+function getDistanceInMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371e3; // metres
+  const φ1 = lat1 * Math.PI/180;
+  const φ2 = lat2 * Math.PI/180;
+  const Δφ = (lat2-lat1) * Math.PI/180;
+  const Δλ = (lon2-lon1) * Math.PI/180;
 
+  const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+            Math.cos(φ1) * Math.cos(φ2) *
+            Math.sin(Δλ/2) * Math.sin(Δλ/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+
+  return R * c; // in metres
+}
 
 function App() {
-  const {
-    isConnected,
-    alertData, // This is now legacy from WebSocket
-    stats,
-    logs,
-    serverUrl,
-    setServerUrl,
-    connect,
-    disconnect,
-    testAlert
-  } = useWebSocket();
+  const [alertData, setAlertData] = useState(null); // For alerts from dynamic listener
+  const [logs, setLogs] = useState([]);
+  const [currentPosition, setCurrentPosition] = useState(null);
+  const [closestIntersectionId, setClosestIntersectionId] = useState(null);
 
   const {
     volume,
@@ -43,134 +47,133 @@ function App() {
   } = useAudio();
 
   const [locationPermission, setLocationPermission] = useState(null);
-  const [isVibrationEnabled, setIsVibrationEnabled] = useState(true); // New state for vibration
-  const [firestoreAlert, setFirestoreAlert] = useState(null); // New state for Firestore alerts
+  const [isVibrationEnabled, setIsVibrationEnabled] = useState(true);
+
+  const watchId = useRef(null);
+
+  const addLog = (message, level = 'info') => {
+    const newLog = { message: `[${new Date().toLocaleTimeString()}] ${message}`, level };
+    setLogs(prev => [newLog, ...prev].slice(0, 100));
+  };
 
   const toggleVibration = () => {
     setIsVibrationEnabled(prev => !prev);
   };
 
-  // --- NEW: Firestore real-time listener ---
+  // Effect for requesting permissions
   useEffect(() => {
-    const db = getFirestore(app);
-    const intersectionId = "gaocui_173"; // Hardcoded for web testing
-    const alertDocRef = doc(db, 'dynamic_intersection_alerts', intersectionId);
+    const requestPermissions = async () => {
+      try {
+        const permStatus = await Geolocation.requestPermissions({ permissions: ['location'] });
+        setLocationPermission(permStatus.location);
+        if (permStatus.location !== 'granted') {
+          addLog('Location permission not granted.', 'critical');
+        }
+        await LocalNotifications.requestPermissions();
+      } catch (error) {
+        console.error('Error requesting permissions:', error);
+        addLog('Error during permission request.', 'critical');
+      }
+    };
+    requestPermissions();
+  }, []);
 
-    console.log(`Subscribing to Firestore document: dynamic_intersection_alerts/${intersectionId}`);
+  // Effect for watching GPS position
+  useEffect(() => {
+    if (locationPermission === 'granted') {
+      addLog('Location permission granted. Starting GPS watch.', 'info');
+      watchId.current = Geolocation.watchPosition({ enableHighAccuracy: true, timeout: 10000 }, (position, err) => {
+        if (err) {
+          console.error('Error watching position:', err);
+          addLog(`GPS Error: ${err.message}`, 'critical');
+          return;
+        }
+        setCurrentPosition(position.coords);
+      });
+    }
+    return () => {
+      if (watchId.current) {
+        Geolocation.clearWatch({ id: watchId.current });
+        addLog('Stopped GPS watch.', 'info');
+      }
+    };
+  }, [locationPermission]);
+
+  // Effect to find the closest intersection when position changes
+  useEffect(() => {
+    if (!currentPosition) return;
+
+    let closest = null;
+    let minDistance = Infinity;
+
+    for (const location of highRiskLocations) {
+      const distance = getDistanceInMeters(
+        currentPosition.latitude,
+        currentPosition.longitude,
+        location.latitude,
+        location.longitude
+      );
+
+      if (distance < minDistance) {
+        minDistance = distance;
+        closest = location;
+      }
+    }
+
+    if (closest && minDistance <= closest.radius) {
+      if (closest.id !== closestIntersectionId) {
+        setClosestIntersectionId(closest.id);
+        addLog(`Entered monitoring zone for: ${closest.name}`, 'info');
+      }
+    } else {
+      if (closestIntersectionId !== null) {
+        setClosestIntersectionId(null);
+        addLog('Exited all monitoring zones.', 'info');
+      }
+    }
+  }, [currentPosition, closestIntersectionId]);
+
+  // Effect to dynamically subscribe to Firestore alerts for the closest intersection
+  useEffect(() => {
+    if (!closestIntersectionId) {
+      setAlertData(null); // Clear alert if we are not in any zone
+      return; // Do nothing if no intersection is close
+    }
+
+    addLog(`Subscribing to alerts for: ${closestIntersectionId}`, 'info');
+    const alertDocRef = doc(db, 'dynamic_intersection_alerts', closestIntersectionId);
 
     const unsubscribe = onSnapshot(alertDocRef, (docSnap) => {
       if (docSnap.exists()) {
         const dynamicAlert = docSnap.data();
-        console.log("Received Firestore update:", dynamicAlert);
         if (dynamicAlert.risk_level === "HIGH" || dynamicAlert.risk_level === "DANGER") {
-          // Trigger the alert!
-          setFirestoreAlert(dynamicAlert);
+          setAlertData(dynamicAlert);
         } else {
-          setFirestoreAlert(null); // Risk cleared
+          setAlertData(null); // Risk cleared
         }
       } else {
-        console.log("Target document does not exist.");
-        setFirestoreAlert(null);
+        addLog(`Document for ${closestIntersectionId} does not exist.`, 'warning');
+        setAlertData(null);
       }
     }, (error) => {
       console.error("Error listening to Firestore:", error);
+      addLog(`Firebase connection error for ${closestIntersectionId}.`, 'critical');
     });
 
-    // Cleanup subscription on component unmount
+    // Cleanup subscription on component unmount or when intersection changes
     return () => {
-      console.log("Unsubscribing from Firestore.");
+      addLog(`Unsubscribing from: ${closestIntersectionId}`, 'info');
       unsubscribe();
     };
-  }, []); // Empty dependency array means this runs once on mount
+  }, [closestIntersectionId]);
 
-  // 請求權限 (地理位置 & 通知)
+  // Effect for playing sound on new alert
   useEffect(() => {
-    const requestPermissions = async () => {
-      try {
-        // 請求位置權限
-        console.log('檢查地理位置權限...');
-        let permStatus = await Geolocation.checkPermissions();
-        console.log('目前位置權限狀態:', permStatus.location);
-        if (permStatus.location !== 'granted') {
-          console.log('位置權限尚未授予，開始請求...');
-          permStatus = await Geolocation.requestPermissions({ permissions: ['location'] });
-          console.log('新的位置權限狀態:', permStatus.location);
-        }
-        setLocationPermission(permStatus.location);
-
-        // 請求通知權限
-        console.log('檢查通知權限...');
-        let notifyPermStatus = await LocalNotifications.checkPermissions();
-        console.log('目前通知權限狀態:', notifyPermStatus.display);
-        if (notifyPermStatus.display !== 'granted') {
-          console.log('通知權限尚未授予，開始請求...');
-          notifyPermStatus = await LocalNotifications.requestPermissions();
-          console.log('新的通知權限狀態:', notifyPermStatus.display);
-        }
-
-      } catch (error) {
-        console.error('請求權限時發生錯誤:', error);
-      }
-    };
-
-    requestPermissions();
-  }, []);
-
-  // 啟動/停止前景服務
-  useEffect(() => {
-    if (locationPermission !== 'granted') {
-      console.log('尚未取得地理位置權限，無法啟動前景服務。');
-      return;
+    if (alertData && !isMuted) {
+      playAlert(alertData.risk_level === "DANGER" ? 'critical' : 'warning');
     }
-
-    const startService = async () => {
-      try {
-        console.log('正在啟動前景服務...');
-        await TrafficAlertService.startForegroundService({
-          apiUrl: '/locations.json', // TODO: Replace with actual backend API URL
-          intervalSeconds: 10, // Check every 10 seconds
-          notificationTitle: '高風險路口警示服務',
-          notificationText: '正在背景監測高風險路口。',
-        });
-        console.log('前景服務已啟動。');
-      } catch (error) {
-        console.error('啟動前景服務時發生錯誤:', error);
-      }
-    };
-
-    const stopService = async () => {
-      try {
-        console.log('正在停止前景服務...');
-        await TrafficAlertService.stopForegroundService();
-        console.log('前景服務已停止。');
-      } catch (error) {
-        console.error('停止前景服務時發生錯誤:', error);
-      }
-    };
-
-    startService();
-
-    return () => {
-      stopService();
-    };
-  }, [locationPermission]);
-
-  // 更新前景服務的震動/靜音設定
-  useEffect(() => {
-    if (locationPermission === 'granted') {
-      TrafficAlertService.setVibrationEnabled({ enabled: isVibrationEnabled });
-      TrafficAlertService.setMuteEnabled({ enabled: isMuted });
-    }
-  }, [isVibrationEnabled, isMuted, locationPermission]);
-
-
-  // 當接收到警報時播放聲音 (UPDATED to use Firestore alert)
-  useEffect(() => {
-    if (firestoreAlert && !isMuted) {
-      playAlert(firestoreAlert.risk_level);
-    }
-  }, [firestoreAlert, isMuted, playAlert]);
-
+  }, [alertData, isMuted, playAlert]);
+  
   return (
     <BrowserRouter>
       <div className="app">
@@ -178,14 +181,11 @@ function App() {
           <Routes>
             <Route path="/" element={
               <HomePage
-                isConnected={isConnected}
-                alertData={firestoreAlert} // UPDATED to use Firestore alert
-                stats={stats}
-                serverUrl={serverUrl}
-                setServerUrl={setServerUrl}
-                connect={connect}
-                disconnect={disconnect}
-                testAlert={testAlert}
+                alertData={alertData}
+                // Passing empty stats object for compatibility. Can be built out later.
+                stats={{ totalAlerts: 0, criticalAlerts: 0, lastAlert: null }}
+                // testAlert is no longer relevant in this architecture
+                testAlert={() => addLog('Test button is disabled in this architecture.', 'warning')}
                 volume={volume}
                 isMuted={isMuted}
                 setVolume={setVolume}
@@ -194,7 +194,7 @@ function App() {
                 toggleVibration={toggleVibration}
               />
             } />
-            <Route path="/map" element={<MapPage />} />
+            <Route path="/map" element={<MapPage position={currentPosition} />} />
             <Route path="/settings" element={<SettingsPage logs={logs} />} />
           </Routes>
         </div>

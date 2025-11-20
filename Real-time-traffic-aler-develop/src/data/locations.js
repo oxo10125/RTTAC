@@ -3,6 +3,15 @@
 
 export const highRiskLocations = [
   {
+    id: 'gaocui_173',
+    name: '高翠路173巷口',
+    // NOTE: These are placeholder coordinates.
+    // The backend script uses this ID, so it must exist here for the frontend to listen.
+    latitude: 24.795,
+    longitude: 120.99,
+    radius: 30, // 警示半徑 (公尺)
+  },
+  {
     id: 'taipei-main-station',
     name: '台北車站周邊',
     latitude: 25.047924,

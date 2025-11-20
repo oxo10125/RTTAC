@@ -36,3 +36,12 @@ Thumbs.db
 # 臨時文件
 *.tmp
 *.temp
+
+# Backend specific ignores
+backend/serviceAccountKey.json
+backend/key.json
+backend/*.mp4
+*.pt
+
+# Build artifacts
+android/app/release/
